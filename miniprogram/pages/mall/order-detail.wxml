@@ -20,7 +20,7 @@
   <view class="order-info card">
     <view class="info-item">
       <text>订单编号</text>
-      <text>{{order._id}}</text>
+      <text>{{order.displayNo}}</text>
     </view>
     <view class="info-item">
       <text>创建时间</text>

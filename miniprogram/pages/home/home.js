@@ -1,15 +1,75 @@
+const SEASON_PROMOTIONS = {
+  spring: {
+    title: '春日焕新季',
+    image: '/images/home/ad_bg_1.png'
+  },
+  summer: {
+    title: '夏日清爽季',
+    image: '/images/home/ad_bg_1.png'
+  },
+  autumn: {
+    title: '秋日晴好季',
+    image: '/images/home/ad_bg_2.png'
+  },
+  winter: {
+    title: '冬日暖居季',
+    image: '/images/home/ad_bg_3.png'
+  }
+}
+
+const SEASON_TEST_STORAGE_KEY = '__season_test_month__'
+
+function getBeijingMonth() {
+  const testMonth = getSeasonTestMonth()
+  if (testMonth) return testMonth
+
+  const beijingTime = new Date(Date.now() + 8 * 60 * 60 * 1000)
+  return beijingTime.getUTCMonth() + 1
+}
+
+function getSeasonTestMonth() {
+  try {
+    const accountInfo = wx.getAccountInfoSync()
+    const isRelease = accountInfo?.miniProgram?.envVersion === 'release'
+    if (isRelease) return 0
+
+    const month = Number(wx.getStorageSync(SEASON_TEST_STORAGE_KEY))
+    return Number.isInteger(month) && month >= 1 && month <= 12 ? month : 0
+  } catch (err) {
+    return 0
+  }
+}
+
+function getCurrentSeasonPromotion() {
+  const month = getBeijingMonth()
+
+  if (month >= 3 && month <= 5) return SEASON_PROMOTIONS.spring
+  if (month >= 6 && month <= 8) return SEASON_PROMOTIONS.summer
+  if (month >= 9 && month <= 11) return SEASON_PROMOTIONS.autumn
+  return SEASON_PROMOTIONS.winter
+}
+
 Page({
   data: {
     historyList: [],
     isLoggedIn: false,
-    searchKeyword: '' // 搜索关键词
+    searchKeyword: '', // 搜索关键词
+    seasonPromotion: getCurrentSeasonPromotion()
   },
 
   onLoad(options) {
   },
 
   onShow() {
+    this.updateSeasonPromotion()
     this.checkLoginStatus();
+  },
+
+  updateSeasonPromotion() {
+    const promotion = getCurrentSeasonPromotion()
+    if (promotion.title !== this.data.seasonPromotion.title) {
+      this.setData({ seasonPromotion: promotion })
+    }
   },
 
   checkLoginStatus() {

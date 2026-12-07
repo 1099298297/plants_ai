@@ -57,11 +57,6 @@
         <text class="menu-text">收货地址</text>
         <text class="menu-arrow">></text>
       </view>
-      <view class="menu-item" bindtap="navigateToHistory">
-        <image class="menu-icon" src="/images/icons/history.png" mode="aspectFit"></image>
-        <text class="menu-text">浏览历史</text>
-        <text class="menu-arrow">></text>
-      </view>
     </view>
     <view class="menu-group">
       <view class="menu-item admin-menu-item" wx:if="{{isAdmin}}" bindtap="navigateToAdminOrders">

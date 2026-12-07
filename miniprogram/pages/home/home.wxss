@@ -367,6 +367,8 @@ box-shadow: 0 8rpx 20rpx rgba(102, 187, 106, 0.35), 0 2rpx 6rpx rgba(129, 199, 1
 .banner-right {
   position: absolute;
   width: 100%;
+  height: 100%;
+  top: 0;
   right: 0;
   bottom: 0;
   z-index: 0;

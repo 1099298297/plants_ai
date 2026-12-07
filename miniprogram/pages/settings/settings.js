@@ -8,7 +8,6 @@ Page({
     settings: {
       notifications: true,
       autoPlay: true,
-      browseHistory: true,
       searchHistory: true
     },
     cacheSize: '0KB',
@@ -84,30 +83,6 @@ Page({
     this.saveSettings()
   },
 
-  // 切换浏览历史
-  toggleBrowseHistory(e) {
-    const settings = this.data.settings
-    settings.browseHistory = e.detail.value
-    this.setData({ settings })
-    this.saveSettings()
-    
-    if (!e.detail.value) {
-      wx.showModal({
-        title: '提示',
-        content: '确定要关闭浏览历史记录吗？关闭后将不再记录新的浏览历史。',
-        success: (res) => {
-          if (res.confirm) {
-            wx.removeStorageSync('browseHistory')
-          } else {
-            settings.browseHistory = true
-            this.setData({ settings })
-            this.saveSettings()
-          }
-        }
-      })
-    }
-  },
-
   // 切换搜索历史
   toggleSearchHistory(e) {
     const settings = this.data.settings
@@ -163,7 +138,7 @@ Page({
   // 跳转到收货地址
   navigateToAddress() {
     wx.navigateTo({
-      url: '/pages/address/address'
+      url: '/pages/mall/address'
     })
   },
 

@@ -98,14 +98,14 @@
     <!-- 4. 促销横幅 -->
     <view class="promo-banner" bindtap="goToShop">
       <view class="banner-left">
-        <text class="promo-title">春日焕新季</text>
+        <text class="promo-title">{{seasonPromotion.title}}</text>
         <text class="promo-subtitle">精选绿植 低至7折</text>
         <view class="go-shop-btn">
           <text>去选购</text>
           <text class="arrow">></text>
         </view>
       </view>
-      <image class="banner-right" src="/images/home/ad_bg.png" mode="aspectFill"></image>
+      <image class="banner-right" src="{{seasonPromotion.image}}" mode="aspectFill"></image>
     </view>
   </view>
 </view>

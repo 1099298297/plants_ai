@@ -11,12 +11,15 @@ Page({
     total: 0,
     fromType: '',     // product / cart
     isSubmitting: false,
-    clientRequestId: createClientRequestId()
+    clientRequestId: ''
   },
 
   onLoad(options) {
     const fromType = options.from || 'product'
-    this.setData({ fromType })
+    this.setData({
+      fromType,
+      clientRequestId: createClientRequestId()
+    })
 
     // 统一读取：不管来源，都读 tempCheckoutCart
     const cartList = wx.getStorageSync('tempCheckoutCart') || []
@@ -103,14 +106,18 @@ Page({
       spec: i.spec || '默认规格'
     }))
 
-    this.setData({ isSubmitting: true })
+    const requestId = clientRequestId || createClientRequestId()
+    this.setData({
+      isSubmitting: true,
+      clientRequestId: requestId
+    })
     wx.showLoading({ title: '提交中...', mask: true })
     wx.cloud.callFunction({
       name: 'createOrder',
       data: {
         buyItems,
         address: address,  // ✅ 关键：把选中的地址传给后端
-        clientRequestId
+        clientRequestId: requestId
       },
       success: res => {
         wx.hideLoading()

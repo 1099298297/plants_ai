@@ -52,7 +52,7 @@ async function getSession() {
   const [pendingCountRes, paidCountRes, latestRes] = await Promise.all([
     pendingQuery.count(),
     paidQuery.count(),
-    activeQuery.orderBy('createTime', 'desc').limit(1).get()
+    activeQuery.orderBy('createdAt', 'desc').limit(1).get()
   ])
   const pendingCount = pendingCountRes.total || 0
   const paidCount = paidCountRes.total || 0
@@ -65,6 +65,33 @@ async function getSession() {
     paidCount,
     latestActive: latestRes.data[0] || null,
     templateId: process.env.ORDER_ADMIN_TEMPLATE_ID || ''
+  }
+}
+
+async function queryOrderPage(where, page, pageSize) {
+  const query = db.collection('orders').where(where)
+  const [countRes, orderRes] = await Promise.all([
+    query.count(),
+    query
+      .orderBy('createdAt', 'desc')
+      .skip(page * pageSize)
+      .limit(pageSize)
+      .get()
+  ])
+  return { countRes, orderRes }
+}
+
+function buildOrderListResult(countRes, orderRes, page, pageSize, keyword) {
+  const total = countRes.total || 0
+  return {
+    success: true,
+    isAdmin: true,
+    orders: orderRes.data,
+    total,
+    page,
+    pageSize,
+    searchKeyword: keyword,
+    hasMore: page * pageSize + orderRes.data.length < total
   }
 }
 
@@ -81,33 +108,37 @@ async function listOrders(event) {
   if (event.status === 'active') {
     where = { status: _.in(ACTIVE_STATUSES) }
   }
+
   if (keyword) {
-    where._id = db.RegExp({
+    const keywordPattern = db.RegExp({
       regexp: keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
       options: 'i'
     })
+
+    const byOrderNo = await queryOrderPage({ ...where, orderNo: keywordPattern }, page, pageSize)
+    if ((byOrderNo.countRes.total || 0) > 0) {
+      return buildOrderListResult(
+        byOrderNo.countRes,
+        byOrderNo.orderRes,
+        page,
+        pageSize,
+        keyword
+      )
+    }
+
+    // 历史订单没有 orderNo，仍支持继续按原 _id 查询。
+    const byId = await queryOrderPage({ ...where, _id: keywordPattern }, page, pageSize)
+    return buildOrderListResult(byId.countRes, byId.orderRes, page, pageSize, keyword)
   }
 
-  const query = db.collection('orders').where(where)
-  const [countRes, orderRes] = await Promise.all([
-    query.count(),
-    query
-      .orderBy('createTime', 'desc')
-      .skip(page * pageSize)
-      .limit(pageSize)
-      .get()
-  ])
-
-  return {
-    success: true,
-    isAdmin: true,
-    orders: orderRes.data,
-    total: countRes.total || 0,
+  const pageResult = await queryOrderPage(where, page, pageSize)
+  return buildOrderListResult(
+    pageResult.countRes,
+    pageResult.orderRes,
     page,
     pageSize,
-    searchKeyword: keyword,
-    hasMore: page * pageSize + orderRes.data.length < (countRes.total || 0)
-  }
+    keyword
+  )
 }
 
 async function updateOrderStatus(orderId, nextStatus) {
@@ -157,19 +188,30 @@ async function markOrderPaid(orderId) {
 exports.main = async (event = {}) => {
   const { OPENID } = cloud.getWXContext()
   const action = event.action || 'session'
+  let admin = false
 
   try {
-    const admin = await isAdmin(OPENID)
-
-    if (action === 'identity' || !admin) {
-      return {
-        success: admin,
-        isAdmin: admin,
-        openid: OPENID || '',
-        msg: admin ? '' : '当前账号不是订单管理员'
-      }
+    admin = await isAdmin(OPENID)
+  } catch (err) {
+    console.error('验证管理员身份失败:', err)
+    return {
+      success: false,
+      isAdmin: false,
+      openid: OPENID || '',
+      msg: '管理员身份验证失败'
     }
+  }
 
+  if (action === 'identity' || !admin) {
+    return {
+      success: admin,
+      isAdmin: admin,
+      openid: OPENID || '',
+      msg: admin ? '' : '当前账号不是订单管理员'
+    }
+  }
+
+  try {
     if (action === 'session') {
       return await getSession()
     }
@@ -202,7 +244,7 @@ exports.main = async (event = {}) => {
     console.error('管理订单操作失败:', err)
     return {
       success: false,
-      isAdmin: false,
+      isAdmin: admin,
       msg: err.message || '管理操作失败'
     }
   }

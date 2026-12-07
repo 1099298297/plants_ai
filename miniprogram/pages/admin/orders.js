@@ -26,7 +26,7 @@ function formatOrder(order) {
 
   return {
     ...order,
-    displayNo: order._id ? order._id.slice(-14) : '-',
+    displayNo: order.orderNo || order._id || '-',
     statusText: meta.text,
     statusClass: meta.className,
     amountText: Number(order.totalPrice || 0).toFixed(2),
@@ -56,9 +56,6 @@ Page({
     checking: true,
     isAdmin: false,
     currentOpenid: '',
-    templateId: '',
-    notificationStatus: 'unknown',
-    notificationStatusText: '未授权',
     activeCount: 0,
     pendingCount: 0,
     paidCount: 0,
@@ -146,13 +143,11 @@ Page({
     this.setData({
       checking: false,
       isAdmin: true,
-      templateId: session.templateId || '',
       activeCount: todoCounts.activeCount,
       pendingCount: todoCounts.pendingCount,
       paidCount: todoCounts.paidCount
     })
 
-    this.loadNotificationStatus(session.templateId)
     const status = typeof statusOverride === 'string'
       ? statusOverride
       : this.data.activeStatus
@@ -169,8 +164,7 @@ Page({
     this.setData({
       activeCount: todoCounts.activeCount,
       pendingCount: todoCounts.pendingCount,
-      paidCount: todoCounts.paidCount,
-      templateId: session.templateId || this.data.templateId
+      paidCount: todoCounts.paidCount
     })
 
     if (changed && this.pageVisible && !this.data.loading) {
@@ -459,80 +453,6 @@ Page({
       console.error('管理订单失败:', err)
       wx.showToast({ title: '操作失败，请重试', icon: 'none' })
     }
-  },
-
-  loadNotificationStatus(templateId) {
-    if (!templateId) {
-      this.setData({
-        notificationStatus: 'not_configured',
-        notificationStatusText: '未配置'
-      })
-      return
-    }
-
-    wx.getSetting({
-      withSubscriptions: true,
-      success: res => {
-        const settings = res.subscriptionsSetting || {}
-        const itemSettings = settings.itemSettings || {}
-        const status = itemSettings[templateId] || 'unknown'
-        this.setData({
-          notificationStatus: status,
-          notificationStatusText: this.getNotificationStatusText(status)
-        })
-      }
-    })
-  },
-
-  getNotificationStatusText(status) {
-    const map = {
-      accept: '已授权',
-      reject: '已拒绝',
-      ban: '已被禁用',
-      not_configured: '未配置',
-      unknown: '未授权'
-    }
-    return map[status] || '未授权'
-  },
-
-  requestOrderNotification() {
-    const templateId = this.data.templateId
-    if (!templateId) {
-      wx.showModal({
-        title: '还未配置模板',
-        content: '请先在微信公众平台选择“新订单提醒”订阅消息模板，并把模板 ID 配置到云函数环境变量 ORDER_ADMIN_TEMPLATE_ID。',
-        showCancel: false
-      })
-      return
-    }
-
-    wx.requestSubscribeMessage({
-      tmplIds: [templateId],
-      success: res => {
-        const status = res[templateId] || 'reject'
-        this.setData({
-          notificationStatus: status,
-          notificationStatusText: this.getNotificationStatusText(status)
-        })
-        if (status === 'accept') {
-          wx.showToast({ title: '订单提醒已开启', icon: 'success' })
-        } else {
-          wx.showToast({ title: '未开启系统提醒', icon: 'none' })
-        }
-      },
-      fail: err => {
-        console.error('订阅订单提醒失败:', err)
-        if (err.errCode === 20004) {
-          wx.showModal({
-            title: '订阅消息已关闭',
-            content: '请在“设置页 → 订阅消息”中允许接收订单提醒。',
-            showCancel: false
-          })
-          return
-        }
-        wx.showToast({ title: '授权失败，请重试', icon: 'none' })
-      }
-    })
   },
 
   copyOpenid() {

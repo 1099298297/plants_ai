@@ -162,19 +162,6 @@
       <text class="empty-tip">新订单到达时会在小程序内提醒</text>
     </view>
 
-    <view class="notice-card">
-      <view class="notice-head">
-        <view class="notice-copy">
-          <text class="notice-title">新订单提醒</text>
-        </view>
-        <button
-          class="notice-btn {{notificationStatus === 'accept' ? 'accepted' : ''}}"
-          bindtap="requestOrderNotification"
-        >{{notificationStatus === 'accept' ? '重新授权' : '开启提醒'}}</button>
-      </view>
-      <text class="notice-desc">小程序打开时自动刷新；关闭小程序后的提醒依赖微信订阅消息授权。</text>
-      <text class="notice-status">当前状态：{{notificationStatusText}}</text>
-    </view>
   </block>
 
   <view class="detail-mask" wx:if="{{showOrderDetail}}" bindtap="closeOrderDetail">

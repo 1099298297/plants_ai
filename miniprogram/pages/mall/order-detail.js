@@ -41,6 +41,7 @@ Page({
       this.setData({
         order: {
           ...orderData,
+          displayNo: orderData.orderNo || orderData._id,
           statusText,
           createTimeText
         }

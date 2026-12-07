@@ -10,7 +10,7 @@
     <view class="order-item" wx:for="{{orderList}}" wx:key="_id" bindtap="goToDetail" data-id="{{item._id}}">
       <!-- 订单号 + 状态 -->
       <view class="order-top">
-        <text>订单号：{{item.shortId}} </text>
+        <text>订单号：{{item.displayNo}} </text>
         <text class="status {{item.status}}">{{item.statusText}}</text>
       </view>
 

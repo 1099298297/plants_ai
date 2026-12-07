@@ -126,11 +126,6 @@ Page({
     this.checkLoginAndNavigate('/pages/mall/address')
   },
 
-  // 浏览历史
-  navigateToHistory() {
-    this.checkLoginAndNavigate('/pages/mall/history')
-  },
-
   // 设置
   navigateToSettings() {
     wx.navigateTo({ url: '/pages/settings/settings' })

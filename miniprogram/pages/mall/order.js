@@ -24,13 +24,13 @@ Page({
         .where({
           openid: openid  // 👈 只查自己的订单（只加了这一句）
         })
-        .orderBy('createTime', 'desc')
+        .orderBy('createdAt', 'desc')
         .get()
 
       const formatOrders = res.data.map(item => {
         return {
           ...item,
-          shortId: item._id.substring(0, 16) + '...',
+          displayNo: item.orderNo || item._id,
           fixedPrice: item.totalPrice.toFixed(2),
           statusText: this.getStatusText(item.status),
           canConfirmReceipt: item.status === 'shipped'

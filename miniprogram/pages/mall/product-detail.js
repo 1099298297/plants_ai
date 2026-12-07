@@ -1,4 +1,3 @@
-const app = getApp()
 const PRODUCT_CATEGORY_NAMES = {
   plants: '植物',
   plant: '植物',
@@ -42,11 +41,6 @@ Page({
       this.loadProductDetail(productId);
       this.checkFavoriteStatus(productId);
     }
-  },
-
-  // 只在第一次进入执行
-  onLoad(options) {
-    this.recordBrowseHistory(options.id);
   },
 
   // 从后端云接口获取商品详情（实时库存）
@@ -227,18 +221,5 @@ Page({
   },
 
   addToCart() { this.showSpecModal(); },
-  buyNow() { this.showBuyModal(); },
-
-  recordBrowseHistory(productId) {
-    const allProducts = app.globalData.allProducts || [];
-    const product = allProducts.find(p => String(p.id) === String(productId));
-    if (!product) return;
-    let historyList = wx.getStorageSync('browseHistory') || [];
-    historyList = historyList.filter(item => String(item.id) !== String(productId));
-    historyList.unshift({
-      id: product.id, name: product.name, price: product.price, image: Array.isArray(product.image) ? (product.image[0] || '') : product.image, browseTime: new Date().toLocaleString()
-    });
-    if (historyList.length > 50) historyList = historyList.slice(0, 50);
-    wx.setStorageSync('browseHistory', historyList);
-  }
+  buyNow() { this.showBuyModal(); }
 });

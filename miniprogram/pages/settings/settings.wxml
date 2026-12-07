@@ -41,7 +41,7 @@
         <text class="item-label">自动播放视频</text>
         <switch checked="{{settings.autoPlay}}" bindchange="toggleAutoPlay"></switch>
       </view>
-      <view class="settings-item">
+      <view class="settings-item" bindtap="clearCache">
         <text class="item-label">清除缓存</text>
         <view class="item-right">
           <text class="item-value">{{cacheSize}}</text>
@@ -53,10 +53,6 @@
     <!-- 隐私设置 -->
     <view class="settings-group">
       <view class="group-title">隐私设置</view>
-      <view class="settings-item">
-        <text class="item-label">浏览历史</text>
-        <switch checked="{{settings.browseHistory}}" bindchange="toggleBrowseHistory"></switch>
-      </view>
       <view class="settings-item">
         <text class="item-label">搜索历史</text>
         <switch checked="{{settings.searchHistory}}" bindchange="toggleSearchHistory"></switch>

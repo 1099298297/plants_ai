@@ -30,7 +30,7 @@ Page({
       this.setData({
         order: {
           ...order,
-          shortId: order._id.substring(0, 16),
+          displayNo: order.orderNo || order._id,
           fixedPrice: order.totalPrice.toFixed(2),
           statusText: statusText
         }

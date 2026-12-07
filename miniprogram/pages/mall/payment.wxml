@@ -6,7 +6,7 @@
     <view class="order-info">
       <view class="item">
         <text>订单编号</text>
-        <text>{{order.shortId}}</text>
+        <text>{{order.displayNo}}</text>
       </view>
       <view class="item">
         <text>订单状态</text>
