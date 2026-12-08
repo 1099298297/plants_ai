@@ -16,7 +16,6 @@ Page({
     // 检查是否是选择地址模式
     const isSelectMode = options.select === 'true';
     this.setData({ isSelectMode });
-    this.loadAddresses();
   },
 
   /**
@@ -50,8 +49,12 @@ Page({
   /**
    * 页面相关事件处理函数--监听用户下拉动作
    */
-  onPullDownRefresh() {
-
+  async onPullDownRefresh() {
+    try {
+      await this.loadAddresses()
+    } finally {
+      wx.stopPullDownRefresh()
+    }
   },
 
   /**
@@ -76,7 +79,42 @@ Page({
         .where({})
         .orderBy('createTime', 'desc')
         .get()
-      this.setData({ addresses: res.data })
+      const addresses = res.data.map(address => ({
+        ...address,
+        isDefault: address.isDefault === true
+      }))
+
+      // 历史数据可能没有默认地址或同时存在多个默认地址，这里自动修复
+      let defaultAddress = addresses.find(address => address.isDefault)
+      if (!defaultAddress && addresses.length > 0) {
+        defaultAddress = addresses[0]
+        try {
+          await db.collection('mall_addresses').doc(defaultAddress._id)
+            .update({ data: { isDefault: true } })
+          defaultAddress.isDefault = true
+        } catch (repairErr) {
+          console.warn('自动修复默认地址失败', repairErr)
+        }
+      } else if (defaultAddress) {
+        const duplicateDefaults = addresses.filter(address =>
+          address.isDefault && address._id !== defaultAddress._id
+        )
+        try {
+          await Promise.all(duplicateDefaults.map(address =>
+            db.collection('mall_addresses').doc(address._id)
+              .update({ data: { isDefault: false } })
+          ))
+          duplicateDefaults.forEach(address => {
+            address.isDefault = false
+          })
+        } catch (repairErr) {
+          console.warn('清理重复默认地址失败', repairErr)
+        }
+      }
+
+      // 默认地址始终排在最前面
+      addresses.sort((a, b) => Number(b.isDefault) - Number(a.isDefault))
+      this.setData({ addresses })
     } catch (err) {
       console.error('加载地址失败', err)
       this.setData({ addresses: [] })
@@ -111,18 +149,9 @@ Page({
             const address = this.data.addresses.find(addr => addr._id === id);
             
             await db.collection('mall_addresses').doc(id).remove()
-            
-            // 如果删除的是默认地址，将第一个地址设为默认
-            if (address && address.isDefault) {
-              const { data: remaining } = await db.collection('mall_addresses')
-                .where({}).orderBy('createTime', 'desc').limit(1).get()
-              if (remaining.length > 0) {
-                await db.collection('mall_addresses').doc(remaining[0]._id)
-                  .update({ data: { isDefault: true } })
-              }
-            }
-            
-            this.loadAddresses()
+
+            // 重新加载时会自动把剩余地址中的一个设为默认
+            await this.loadAddresses()
             wx.showToast({ title: '删除成功', icon: 'success' })
           } catch (err) {
             console.error('删除地址失败', err)

@@ -17,27 +17,9 @@ const SEASON_PROMOTIONS = {
   }
 }
 
-const SEASON_TEST_STORAGE_KEY = '__season_test_month__'
-
 function getBeijingMonth() {
-  const testMonth = getSeasonTestMonth()
-  if (testMonth) return testMonth
-
   const beijingTime = new Date(Date.now() + 8 * 60 * 60 * 1000)
   return beijingTime.getUTCMonth() + 1
-}
-
-function getSeasonTestMonth() {
-  try {
-    const accountInfo = wx.getAccountInfoSync()
-    const isRelease = accountInfo?.miniProgram?.envVersion === 'release'
-    if (isRelease) return 0
-
-    const month = Number(wx.getStorageSync(SEASON_TEST_STORAGE_KEY))
-    return Number.isInteger(month) && month >= 1 && month <= 12 ? month : 0
-  } catch (err) {
-    return 0
-  }
 }
 
 function getCurrentSeasonPromotion() {
@@ -58,6 +40,8 @@ Page({
   },
 
   onLoad(options) {
+    // 清理旧版本遗留的季节测试值。
+    wx.removeStorageSync('__season_test_month__')
   },
 
   onShow() {

@@ -277,8 +277,6 @@ Page({
       })
       return
     }
-    const openid = getApp().globalData.openid
-
     if (!frequency) {
       wx.showToast({
         title: '请选择提醒频率',
@@ -303,7 +301,6 @@ Page({
       const db = wx.cloud.database()
       const data = {
         plantId: this.plantId,
-        _openid: openid,
         type: this.data.reminderTypes[typeIndex],
         frequency: this.data.frequencyOptions[frequencyIndex].label,
         frequencyValue: frequencyValue,

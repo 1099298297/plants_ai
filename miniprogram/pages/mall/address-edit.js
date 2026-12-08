@@ -31,10 +31,12 @@ Page({
           address: {
             ...address,
             latitude: address.latitude || null,
-            longitude: address.longitude || null
+            longitude: address.longitude || null,
+            isDefault: address.isDefault === true
           },
           region: [address.province, address.city, address.district]
         })
+        this.originalIsDefault = address.isDefault === true
         wx.hideLoading()
       } catch (err) {
         wx.hideLoading()
@@ -182,38 +184,72 @@ Page({
       return;
     }
 
-    // 生成完整地址
-    address.fullAddress = this.generateFullAddress(address);
+    // 只提交地址业务字段，避免把 _id、_openid、createTime 等系统字段写回数据库
+    const addressData = {
+      name: address.name,
+      phone: address.phone,
+      province: address.province,
+      city: address.city,
+      district: address.district,
+      detail: address.detail,
+      latitude: address.latitude,
+      longitude: address.longitude,
+      isDefault: address.isDefault,
+      fullAddress: this.generateFullAddress(address)
+    }
 
     wx.showLoading({ title: '保存中...', mask: true })
 
     try {
       const db = wx.cloud.database()
+      const { data: existingAddresses } = await db.collection('mall_addresses')
+        .where({})
+        .orderBy('createTime', 'desc')
+        .get()
+      const otherAddresses = existingAddresses.filter(item => item._id !== address._id)
+      let fallbackAddress = null
 
       // 如果设为默认地址，先取消其他地址的默认状态
-      if (address.isDefault) {
+      if (addressData.isDefault) {
         await db.collection('mall_addresses')
           .where({ isDefault: true })
           .update({ data: { isDefault: false } })
-      } else {
-        // 如果是唯一地址，自动设为默认
-        const { total } = await db.collection('mall_addresses')
-          .where({}).count()
-        if (total === 0) {
-          address.isDefault = true
-        }
+      } else if (existingAddresses.length === 0) {
+        // 第一条地址始终设为默认
+        addressData.isDefault = true
+      } else if (this.originalIsDefault &&
+        !otherAddresses.some(item => item.isDefault === true)) {
+        // 取消当前默认地址时，自动把另一条地址设为默认
+        fallbackAddress = otherAddresses[0] || null
+        if (!fallbackAddress) addressData.isDefault = true
+      } else if (!existingAddresses.some(item => item.isDefault === true)) {
+        // 修复历史数据中长期没有默认地址的情况
+        addressData.isDefault = true
       }
 
       if (address._id) {
         // 编辑已有地址
-        const { _id, ...updateData } = address
-        await db.collection('mall_addresses').doc(_id).update({ data: updateData })
+        await db.collection('mall_addresses').doc(address._id).update({
+          data: {
+            ...addressData,
+            updateTime: db.serverDate()
+          }
+        })
       } else {
         // 新增地址
         await db.collection('mall_addresses').add({
           data: {
-            ...address,
+            ...addressData,
             createTime: db.serverDate()
+          }
+        })
+      }
+
+      if (fallbackAddress) {
+        await db.collection('mall_addresses').doc(fallbackAddress._id).update({
+          data: {
+            isDefault: true,
+            updateTime: db.serverDate()
           }
         })
       }

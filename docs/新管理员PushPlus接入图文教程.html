@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>新管理员接入与 PushPlus 提醒教程</title>
+  <style>
+    :root {
+      --green: #278d55;
+      --green-dark: #163f2d;
+      --green-soft: #edf8f1;
+      --mint: #dff3e5;
+      --ink: #24342b;
+      --muted: #68776d;
+      --line: #dfe9e2;
+      --paper: #ffffff;
+      --bg: #f2f7f3;
+      --orange: #e98a32;
+      --red: #d9534f;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 5%, rgba(94, 180, 122, 0.15), transparent 25%),
+        radial-gradient(circle at 95% 18%, rgba(241, 196, 109, 0.16), transparent 24%),
+        var(--bg);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.7;
+    }
+
+    .page {
+      width: min(1180px, calc(100% - 32px));
+      margin: 40px auto 80px;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 52px 56px;
+      color: #fff;
+      border-radius: 28px;
+      background: linear-gradient(125deg, #123d28 0%, #28764d 58%, #65a474 100%);
+      box-shadow: 0 24px 70px rgba(22, 63, 45, 0.2);
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      width: 280px;
+      height: 280px;
+      right: -60px;
+      top: -130px;
+      border-radius: 50%;
+      border: 45px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .eyebrow {
+      font-size: 14px;
+      letter-spacing: 4px;
+      opacity: 0.75;
+    }
+
+    h1 {
+      margin: 12px 0 14px;
+      font-size: clamp(30px, 5vw, 52px);
+      line-height: 1.22;
+      letter-spacing: 1px;
+    }
+
+    .hero p {
+      max-width: 720px;
+      margin: 0;
+      color: rgba(255, 255, 255, 0.82);
+      font-size: 17px;
+    }
+
+    .hero-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 24px;
+    }
+
+    .hero-tag {
+      padding: 7px 14px;
+      font-size: 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin: 22px 0 28px;
+    }
+
+    .summary-card {
+      padding: 18px 20px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 8px 24px rgba(29, 72, 45, 0.05);
+    }
+
+    .summary-number {
+      display: block;
+      color: var(--green);
+      font-size: 25px;
+      font-weight: 800;
+    }
+
+    .summary-text {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .step {
+      display: grid;
+      grid-template-columns: 72px minmax(0, 1fr) 330px;
+      gap: 24px;
+      align-items: start;
+      margin-bottom: 20px;
+      padding: 28px;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: var(--paper);
+      box-shadow: 0 12px 35px rgba(29, 72, 45, 0.055);
+    }
+
+    .step-no {
+      width: 58px;
+      height: 58px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      background: linear-gradient(145deg, #51bd76, #24854e);
+      border-radius: 18px;
+      font-size: 25px;
+      font-weight: 800;
+      box-shadow: 0 8px 18px rgba(39, 141, 85, 0.24);
+    }
+
+    .step-copy h2 {
+      margin: 0 0 10px;
+      font-size: 25px;
+      line-height: 1.35;
+    }
+
+    .step-copy p {
+      margin: 8px 0;
+      color: #4d5e53;
+    }
+
+    .path {
+      display: inline-block;
+      margin: 8px 0 10px;
+      padding: 8px 12px;
+      color: var(--green-dark);
+      background: var(--green-soft);
+      border: 1px solid #cce8d5;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .notice {
+      margin-top: 14px;
+      padding: 13px 16px;
+      color: #6f4a19;
+      background: #fff8eb;
+      border-left: 4px solid var(--orange);
+      border-radius: 10px;
+      font-size: 14px;
+    }
+
+    .danger {
+      color: #71302e;
+      background: #fff1f0;
+      border-left-color: var(--red);
+    }
+
+    .visual {
+      min-height: 210px;
+      display: grid;
+      place-items: center;
+      padding: 15px;
+      background:
+        linear-gradient(135deg, rgba(237, 248, 241, 0.9), rgba(249, 251, 249, 0.95));
+      border: 1px solid #e3eee6;
+      border-radius: 18px;
+    }
+
+    .phone {
+      position: relative;
+      width: 214px;
+      height: 410px;
+      padding: 34px 14px 16px;
+      overflow: hidden;
+      background: #f2f4f2;
+      border: 7px solid #1f2923;
+      border-radius: 31px;
+      box-shadow: 0 18px 40px rgba(28, 44, 34, 0.16);
+      transform: scale(0.62);
+      transform-origin: top center;
+      margin-bottom: -150px;
+    }
+
+    .phone::before {
+      content: "";
+      position: absolute;
+      width: 76px;
+      height: 19px;
+      left: 50%;
+      top: 7px;
+      background: #1f2923;
+      border-radius: 0 0 12px 12px;
+      transform: translateX(-50%);
+    }
+
+    .phone-title {
+      padding: 12px 6px;
+      text-align: center;
+      color: #26352b;
+      background: #fff;
+      border-radius: 18px 18px 0 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .phone-list {
+      margin-top: 14px;
+      overflow: hidden;
+      background: #fff;
+      border-radius: 14px;
+    }
+
+    .phone-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 17px 15px;
+      color: #38473e;
+      border-bottom: 1px solid #eef1ee;
+      font-size: 15px;
+    }
+
+    .phone-row:last-child { border-bottom: 0; }
+
+    .phone-row .muted {
+      color: #8f9b93;
+      font-size: 12px;
+    }
+
+    .id-box {
+      margin: 16px 0;
+      padding: 18px;
+      text-align: center;
+      border: 1px dashed #8fc7a1;
+      border-radius: 14px;
+      background: #f4fbf6;
+    }
+
+    .id-box code {
+      color: var(--green-dark);
+      font-weight: 750;
+      word-break: break-all;
+    }
+
+    .button {
+      display: block;
+      width: 100%;
+      padding: 10px;
+      color: #fff;
+      text-align: center;
+      background: var(--green);
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .pushplus {
+      width: 264px;
+      padding: 22px;
+      background: linear-gradient(155deg, #ecf9f0, #fff);
+      border: 1px solid #cfe8d7;
+      border-radius: 22px;
+      box-shadow: 0 12px 28px rgba(39, 141, 85, 0.1);
+    }
+
+    .pushplus-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--green-dark);
+    }
+
+    .pushplus-logo span {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      background: var(--green);
+      border-radius: 12px;
+    }
+
+    .pushplus-card {
+      margin-top: 18px;
+      padding: 16px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+    }
+
+    .pushplus-label {
+      color: #89958d;
+      font-size: 12px;
+    }
+
+    .pushplus-token {
+      margin: 6px 0 12px;
+      color: #26352b;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 13px;
+      word-break: break-all;
+    }
+
+    .db-card {
+      width: 100%;
+      padding: 16px;
+      color: #c8f1d5;
+      background: #14261c;
+      border-radius: 14px;
+      box-shadow: 0 12px 28px rgba(8, 25, 15, 0.2);
+    }
+
+    .db-title {
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    pre {
+      margin: 0;
+      white-space: pre-wrap;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.65;
+    }
+
+    .field-key { color: #86d5a1; }
+    .field-value { color: #f5d18b; }
+    .field-bool { color: #85c7ff; }
+
+    .handoff {
+      margin: 30px 0;
+      padding: 30px;
+      color: #fff;
+      background: linear-gradient(135deg, #244a34, #327d52);
+      border-radius: 24px;
+      box-shadow: 0 16px 40px rgba(29, 72, 45, 0.15);
+    }
+
+    .handoff h2 {
+      margin: 0 0 14px;
+      font-size: 25px;
+    }
+
+    .handoff-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .handoff-card {
+      padding: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .handoff-card strong { display: block; margin-bottom: 7px; }
+    .handoff-card code { color: #d9ffe5; word-break: break-all; }
+
+    .checklist {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px 18px;
+      margin-top: 16px;
+    }
+
+    .check {
+      padding: 13px 15px;
+      background: #f8fbf9;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      font-size: 14px;
+    }
+
+    .check::before {
+      content: "✓";
+      margin-right: 8px;
+      color: var(--green);
+      font-weight: 800;
+    }
+
+    .trouble {
+      margin-top: 28px;
+      padding: 26px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+    }
+
+    .trouble h2 { margin-top: 0; }
+
+    .trouble-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .trouble-item {
+      padding: 15px;
+      border: 1px solid #eef1ee;
+      border-radius: 12px;
+      background: #fbfcfb;
+      font-size: 14px;
+    }
+
+    .trouble-item strong { color: #34453a; }
+
+    footer {
+      margin-top: 34px;
+      color: #839087;
+      text-align: center;
+      font-size: 13px;
+    }
+
+    @media (max-width: 900px) {
+      .step { grid-template-columns: 56px 1fr; }
+      .visual { grid-column: 1 / -1; min-height: 190px; }
+      .summary { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 620px) {
+      .page { width: min(100% - 20px, 1180px); margin-top: 16px; }
+      .hero { padding: 34px 24px; border-radius: 22px; }
+      .step { grid-template-columns: 1fr; padding: 22px; }
+      .step-no { width: 48px; height: 48px; font-size: 21px; }
+      .summary { gap: 10px; }
+      .summary-card { padding: 15px; }
+      .phone { margin-bottom: -150px; }
+      .handoff-grid, .checklist, .trouble-grid { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      .page { width: 100%; margin: 0; }
+      .hero, .step, .handoff, .trouble { box-shadow: none; break-inside: avoid; }
+      .step { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="hero">
+      <div class="eyebrow">藤丰园林 · 新管理员接入</div>
+      <h1>获取用户 ID 与<br>PushPlus 微信提醒</h1>
+      <p>新管理员只需完成两件事：复制小程序用户 ID，再注册 PushPlus 并复制自己的 Token。信息交给超级管理员配置后，即可接收新订单提醒。</p>
+      <div class="hero-tags">
+        <span class="hero-tag">无需公众号认证</span>
+        <span class="hero-tag">微信内接收</span>
+        <span class="hero-tag">每位管理员独立 Token</span>
+      </div>
+    </header>
+
+    <section class="summary">
+      <div class="summary-card">
+        <span class="summary-number">01</span>
+        <span class="summary-text">登录小程序并复制用户 ID</span>
+      </div>
+      <div class="summary-card">
+        <span class="summary-number">02</span>
+        <span class="summary-text">注册 PushPlus 并实名</span>
+      </div>
+      <div class="summary-card">
+        <span class="summary-number">03</span>
+        <span class="summary-text">把 ID 和 Token 私发给店主</span>
+      </div>
+      <div class="summary-card">
+        <span class="summary-number">04</span>
+        <span class="summary-text">刷新“我的”验证管理员身份</span>
+      </div>
+    </section>
+
+    <section class="step">
+      <div class="step-no">1</div>
+      <div class="step-copy">
+        <h2>登录小程序</h2>
+        <p>使用准备接收订单提醒的微信账号，进入“藤丰园林植物养护智能助手”小程序并完成登录。</p>
+        <span class="path">我的 → 去授权登录</span>
+        <div class="notice">必须使用最终要接收 PushPlus 通知的那个微信账号。</div>
+      </div>
+      <div class="visual">
+        <div class="phone">
+          <div class="phone-title">我的</div>
+          <div class="phone-list">
+            <div class="phone-row">
+              <span>未登录</span>
+              <span class="muted">请先授权</span>
+            </div>
+            <div class="phone-row">
+              <span>我的订单</span>
+              <span>›</span>
+            </div>
+            <div class="phone-row">
+              <span>设置</span>
+              <span>›</span>
+            </div>
+          </div>
+          <div style="padding-top:18px">
+            <div class="button">去授权登录</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="step">
+      <div class="step-no">2</div>
+      <div class="step-copy">
+        <h2>复制小程序用户 ID</h2>
+        <p>登录后进入设置页面，找到“我的用户 ID”。点击整行即可复制。</p>
+        <span class="path">我的 → 设置 → 我的用户 ID → 点击复制</span>
+        <div class="notice">这是小程序 openid，通常以字母 <strong>o</strong> 开头。它不是 PushPlus Token。</div>
+      </div>
+      <div class="visual">
+        <div class="phone">
+          <div class="phone-title">设置</div>
+          <div class="phone-list">
+            <div class="phone-row">
+              <span>个人资料</span>
+              <span>已设置 ›</span>
+            </div>
+            <div class="phone-row">
+              <span>收货地址</span>
+              <span>›</span>
+            </div>
+            <div class="phone-row" style="background:#edf8f1">
+              <span>我的用户 ID</span>
+              <span class="muted">已获取，点击复制</span>
+            </div>
+          </div>
+          <div class="id-box">
+            <div class="muted" style="font-size:12px;color:#8b968e">用户 ID</div>
+            <code>oAbCdEf123456789</code>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="step">
+      <div class="step-no">3</div>
+      <div class="step-copy">
+        <h2>打开 PushPlus</h2>
+        <p>在手机或电脑浏览器打开 PushPlus 官网，选择微信扫码登录。</p>
+        <span class="path">pushplus.plus → 微信扫码登录</span>
+        <p>登录后关注 PushPlus 的微信服务号，并完成个人实名认证。</p>
+        <div class="notice">每个管理员使用自己的微信和自己的 PushPlus 账号，不要与其他管理员共用 Token。</div>
+      </div>
+      <div class="visual">
+        <div class="pushplus">
+          <div class="pushplus-logo">
+            <span>推</span>
+            PushPlus
+          </div>
+          <div class="pushplus-card">
+            <div class="pushplus-label">登录方式</div>
+            <div style="margin-top:8px;font-weight:700">微信扫码登录</div>
+            <div style="height:82px;margin-top:12px;display:grid;place-items:center;background:repeating-linear-gradient(45deg,#edf2ee,#edf2ee 6px,#fff 6px,#fff 12px);border-radius:10px;color:#718077;font-size:12px">
+              扫码区域示意
+            </div>
+            <div style="margin-top:12px;font-size:13px;color:#607068">登录后关注微信服务号</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="step">
+      <div class="step-no">4</div>
+      <div class="step-copy">
+        <h2>复制自己的 PushPlus Token</h2>
+        <p>进入个人中心，找到自己的发送 Token，点击复制。</p>
+        <span class="path">个人中心 → Token → 复制</span>
+        <div class="notice danger">
+          <strong>不要复制“好友令牌”。</strong><br>
+          “好友令牌”是接收人标识；这里需要的是该管理员自己的 <strong>Token</strong>，用于直接向本人微信推送。
+        </div>
+        <div class="notice">Token 相当于消息发送密码，请只私发给店主，不要发到群聊、朋友圈或公开网页。</div>
+      </div>
+      <div class="visual">
+        <div class="pushplus">
+          <div class="pushplus-logo">
+            <span>推</span>
+            个人中心
+          </div>
+          <div class="pushplus-card">
+            <div class="pushplus-label">我的 Token</div>
+            <div class="pushplus-token">xxxxxxxxxxxxxxxxxxxxxxxx</div>
+            <div class="button">复制 Token</div>
+          </div>
+          <div style="margin-top:12px;padding:10px;border-radius:10px;background:#fff4e8;color:#8a5b21;font-size:12px">
+            实名认证完成后接口才能正常发送
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="handoff">
+      <h2>把这两项信息私发给店主</h2>
+      <p style="margin-top:0;color:rgba(255,255,255,.75)">不要发送微信密码、支付密码或验证码。</p>
+      <div class="handoff-grid">
+        <div class="handoff-card">
+          <strong>1. 小程序用户 ID</strong>
+          <code>oAbCdEf123456789</code>
+        </div>
+        <div class="handoff-card">
+          <strong>2. PushPlus Token</strong>
+          <code>xxxxxxxxxxxxxxxxxxxxxxxx</code>
+        </div>
+      </div>
+    </section>
+
+    <section class="step">
+      <div class="step-no">5</div>
+      <div class="step-copy">
+        <h2>店主配置管理员</h2>
+        <p>店主在微信开发者工具中打开云数据库，进入 <code>admin_users</code> 集合，新增一条管理员记录。</p>
+        <p>推荐字段名使用 <code>pushplusToken</code>。每个管理员必须单独一条记录，并使用自己的 Token。</p>
+        <div class="notice">如已有该用户记录，不要重复新增，直接补充或更新 <code>pushplusToken</code> 并将 <code>enabled</code> 设为 <code>true</code>。</div>
+      </div>
+      <div class="visual">
+        <div class="db-card">
+          <div class="db-title">admin_users · 新增记录</div>
+          <pre>{
+  <span class="field-key">"openid"</span>: <span class="field-value">"oAbCdEf123456789"</span>,
+  <span class="field-key">"enabled"</span>: <span class="field-bool">true</span>,
+  <span class="field-key">"pushplusToken"</span>: <span class="field-value">"xxxxxxxxxxxxxxxxxxxxxxxx"</span>
+}</pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="step">
+      <div class="step-no">6</div>
+      <div class="step-copy">
+        <h2>刷新身份并验证</h2>
+        <p>新管理员返回小程序，离开“我的”页面后重新进入，等待管理员身份刷新。</p>
+        <span class="path">我的 → 刷新页面 → 出现“订单管理”</span>
+        <p>随后用另一个普通账号下一笔测试订单，确认新管理员微信收到 PushPlus 通知。</p>
+      </div>
+      <div class="visual">
+        <div class="phone">
+          <div class="phone-title">我的</div>
+          <div class="phone-list">
+            <div class="phone-row">
+              <span>我的订单</span>
+              <span>›</span>
+            </div>
+            <div class="phone-row">
+              <span>购物车</span>
+              <span>›</span>
+            </div>
+            <div class="phone-row">
+              <span>我的收藏</span>
+              <span>›</span>
+            </div>
+            <div class="phone-row" style="background:#edf8f1;color:#24784b;font-weight:700">
+              <span>订单管理</span>
+              <span>›</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="trouble">
+      <h2>完成后检查</h2>
+      <div class="checklist">
+        <div class="check">小程序已登录</div>
+        <div class="check">已复制正确用户 ID</div>
+        <div class="check">PushPlus 已完成实名</div>
+        <div class="check">已关注 PushPlus 服务号</div>
+        <div class="check">复制的是 Token，不是好友令牌</div>
+        <div class="check">已把 ID 和 Token 私发给店主</div>
+        <div class="check">刷新后能看到“订单管理”</div>
+        <div class="check">测试订单能收到微信通知</div>
+      </div>
+    </section>
+
+    <section class="trouble">
+      <h2>常见问题</h2>
+      <div class="trouble-grid">
+        <div class="trouble-item">
+          <strong>看不到“订单管理”</strong><br>
+          用户 ID 填错、<code>enabled</code> 不是 <code>true</code>，或数据库记录还没刷新。
+        </div>
+        <div class="trouble-item">
+          <strong>微信没收到通知</strong><br>
+          Token 填错、未实名、未关注 PushPlus 服务号，或微信服务通知被关闭。
+        </div>
+        <div class="trouble-item">
+          <strong>提示字段不匹配</strong><br>
+          应填写 <code>pushplusToken</code> 或 <code>PUSHPLUS_TOKEN</code>，不要写错字段名。
+        </div>
+        <div class="trouble-item">
+          <strong>推送额度不足</strong><br>
+          PushPlus 微信渠道实名后约 200 次请求/天，具体以平台当前规则为准。
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      藤丰园林 · 新管理员接入与订单提醒配置教程
+    </footer>
+  </main>
+</body>
+</html>
