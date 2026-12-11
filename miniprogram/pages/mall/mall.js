@@ -33,6 +33,7 @@ Page({
     isLoading: false,
     isSearching: false,
     cartCount: 0,           // 购物车商品总数量（角标）
+    tallImageIds: {}        // 高宽比超过 1.8 的商品使用固定长图框
   },
 
   onLoad: function (options) {
@@ -87,7 +88,7 @@ Page({
         }
         return product;
       });
-      this.setData({ allProducts });
+      this.setData({ allProducts, tallImageIds: {} });
       getApp().globalData.allProducts = allProducts;
       this.filterAndGroup();
     } catch (err) {
@@ -136,6 +137,24 @@ Page({
       // 重新计算各分类区块位置（用于滚动联动）
       this.calculateSectionPositions();
     });
+  },
+
+  onProductImageLoad(e) {
+    const { width, height } = e.detail
+    const productId = e.currentTarget.dataset.id
+    if (!width || !height || productId === undefined || productId === null) return
+
+    const key = String(productId)
+    const shouldUseTallFrame = height / width > 1.8
+    if (Boolean(this.data.tallImageIds[key]) === shouldUseTallFrame) return
+
+    const tallImageIds = { ...this.data.tallImageIds }
+    if (shouldUseTallFrame) {
+      tallImageIds[key] = true
+    } else {
+      delete tallImageIds[key]
+    }
+    this.setData({ tallImageIds })
   },
 
   // 计算右侧每个分类区块相对于 scroll-view 的顶部距离

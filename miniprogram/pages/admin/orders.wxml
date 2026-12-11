@@ -221,7 +221,91 @@
             <text class="detail-value">{{detailOrder.itemCount}} 件</text>
           </view>
         </view>
+
+        <view class="detail-section" wx:if="{{detailOrder.statusCorrectionHistory.length}}">
+          <text class="detail-section-title">最近纠错记录</text>
+          <view
+            class="correction-history-item"
+            wx:for="{{detailOrder.statusCorrectionHistory}}"
+            wx:key="lineKey"
+          >
+            <view class="correction-history-head">
+              <text class="correction-history-change">{{item.fromText}} → {{item.toText}}</text>
+              <text class="correction-history-time">{{item.timeText}}</text>
+            </view>
+            <text class="correction-history-reason" wx:if="{{item.reason}}">原因：{{item.reason}}</text>
+          </view>
+        </view>
       </scroll-view>
+
+      <view class="detail-footer">
+        <text class="detail-footer-tip">仅用于修正误点或错误操作，修改会保留记录</text>
+        <button class="correct-status-btn" catchtap="openStatusCorrection">纠正订单状态</button>
+      </view>
+    </view>
+  </view>
+
+  <view class="correction-mask" wx:if="{{showStatusCorrection}}" bindtap="closeStatusCorrection">
+    <view class="correction-sheet" catchtap="noop">
+      <view class="correction-header">
+        <view>
+          <text class="correction-title">纠正订单状态</text>
+          <text class="correction-subtitle">#{{detailOrder.displayNo}}</text>
+        </view>
+        <text class="detail-close" bindtap="closeStatusCorrection">×</text>
+      </view>
+
+      <scroll-view class="correction-scroll" scroll-y>
+        <view class="correction-notice">
+          <text class="correction-notice-title">谨慎操作</text>
+          <text class="correction-notice-text">该功能允许跳过正常流程修改状态。每次纠正都会记录原状态、目标状态、操作人和时间。</text>
+        </view>
+
+        <view class="current-status-row">
+          <text class="correction-label">当前状态</text>
+          <text class="current-status-value">{{detailOrder.statusText}}</text>
+        </view>
+
+        <view class="correction-label correction-target-label">选择目标状态</view>
+        <view class="correction-status-grid">
+          <view
+            wx:for="{{correctionStatuses}}"
+            wx:key="key"
+            class="correction-status-item {{correctionTargetStatus === item.key ? 'selected' : ''}} {{detailOrder.status === item.key ? 'current' : ''}}"
+            data-status="{{item.key}}"
+            bindtap="selectCorrectionStatus"
+          >
+            <view class="correction-status-head">
+              <text class="correction-status-name">{{item.label}}</text>
+              <text class="correction-current-tag" wx:if="{{detailOrder.status === item.key}}">当前</text>
+            </view>
+            <text class="correction-status-hint">{{item.hint}}</text>
+          </view>
+        </view>
+
+        <view class="correction-reason">
+          <view class="correction-reason-head">
+            <text class="correction-label">纠错原因</text>
+            <text class="correction-count">{{correctionReason.length}}/200</text>
+          </view>
+          <textarea
+            class="correction-textarea"
+            value="{{correctionReason}}"
+            maxlength="200"
+            placeholder="选填，例如：误点发货、重复操作、客户取消等"
+            bindinput="onCorrectionReasonInput"
+          ></textarea>
+        </view>
+      </scroll-view>
+
+      <view class="correction-actions">
+        <button class="correction-cancel" bindtap="closeStatusCorrection">取消</button>
+        <button
+          class="correction-submit {{!correctionReady ? 'disabled' : ''}}"
+          disabled="{{!correctionReady || submittingCorrection}}"
+          bindtap="confirmStatusCorrection"
+        >{{submittingCorrection ? '处理中...' : '确认纠正'}}</button>
+      </view>
     </view>
   </view>
 </view>

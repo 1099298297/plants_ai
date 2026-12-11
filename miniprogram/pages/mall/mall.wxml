@@ -92,7 +92,14 @@
                   bindtap="navigateToDetail" 
                   data-id="{{product.id}}"
                   data-douyinlink="{{product.douyinLink}}">
-              <image src="{{product.image[0]}}" mode="aspectFill"></image>
+              <image
+                class="product-image {{tallImageIds[product.id] ? 'tall' : ''}}"
+                src="{{product.image[0]}}"
+                mode="aspectFill"
+                lazy-load
+                data-id="{{product.id}}"
+                bindload="onProductImageLoad"
+              ></image>
               <view class="product-info">
                 <text class="product-name">{{product.name}}</text>
                 <view class="price-row">

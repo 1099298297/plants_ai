@@ -185,6 +185,62 @@ async function markOrderPaid(orderId) {
   })
 }
 
+async function correctOrderStatus(orderId, targetStatus, reason, operatorOpenid) {
+  if (!orderId) throw new Error('缺少订单 ID')
+
+  const nextStatus = normalizeStatus(targetStatus)
+  if (!nextStatus) throw new Error('目标订单状态无效')
+
+  await db.runTransaction(async transaction => {
+    const orderRes = await transaction.collection('orders').doc(orderId).get()
+    const order = orderRes.data
+    if (!order) throw new Error('订单不存在')
+    if (order.status === nextStatus) throw new Error('订单已经是目标状态')
+
+    const now = new Date()
+    const history = Array.isArray(order.statusCorrectionHistory)
+      ? order.statusCorrectionHistory.slice(-19)
+      : []
+    history.push({
+      from: order.status || '',
+      to: nextStatus,
+      reason: String(reason || '').trim().slice(0, 200),
+      operatorOpenid: operatorOpenid || '',
+      time: now
+    })
+
+    const data = {
+      status: nextStatus,
+      statusCorrectedAt: db.serverDate(),
+      statusCorrectedBy: operatorOpenid || '',
+      statusCorrectionReason: String(reason || '').trim().slice(0, 200),
+      statusCorrectionHistory: history,
+      cancelledAt: nextStatus === 'cancelled' ? (order.cancelledAt || db.serverDate()) : null,
+      updateTime: db.serverDate()
+    }
+
+    if (nextStatus === 'pending') {
+      data.paidAt = null
+      data.shippedAt = null
+      data.completedAt = null
+    } else if (nextStatus === 'paid') {
+      data.paidAt = order.paidAt || db.serverDate()
+      data.shippedAt = null
+      data.completedAt = null
+    } else if (nextStatus === 'shipped') {
+      data.paidAt = order.paidAt || db.serverDate()
+      data.shippedAt = order.shippedAt || db.serverDate()
+      data.completedAt = null
+    } else if (nextStatus === 'completed') {
+      data.paidAt = order.paidAt || db.serverDate()
+      data.shippedAt = order.shippedAt || db.serverDate()
+      data.completedAt = order.completedAt || db.serverDate()
+    }
+
+    await transaction.collection('orders').doc(orderId).update({ data })
+  })
+}
+
 exports.main = async (event = {}) => {
   const { OPENID } = cloud.getWXContext()
   const action = event.action || 'session'
@@ -233,6 +289,21 @@ exports.main = async (event = {}) => {
     if (action === 'markPaid') {
       await markOrderPaid(event.orderId)
       return { success: true, isAdmin: true, msg: '订单已标记为已支付' }
+    }
+
+    if (action === 'correctStatus') {
+      await correctOrderStatus(
+        event.orderId,
+        event.targetStatus,
+        event.reason,
+        OPENID
+      )
+      return {
+        success: true,
+        isAdmin: true,
+        status: normalizeStatus(event.targetStatus),
+        msg: '订单状态已纠正'
+      }
     }
 
     return {

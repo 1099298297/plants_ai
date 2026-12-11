@@ -688,9 +688,13 @@ page {
 .detail-sheet {
   position: relative;
   width: 100%;
+  height: 84vh;
   max-height: 84vh;
   padding: 28rpx 28rpx calc(24rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   border-radius: 28rpx 28rpx 0 0;
   background: linear-gradient(180deg, #fbfcfb 0%, #f3f6f3 100%);
 }
@@ -741,7 +745,8 @@ page {
 }
 
 .detail-scroll {
-  height: 65vh;
+  flex: 1;
+  min-height: 0;
   margin-top: 14rpx;
 }
 
@@ -860,4 +865,325 @@ page {
 .detail-info-row .detail-value {
   margin-top: 0;
   text-align: right;
+}
+
+.correction-history-item {
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid #eef1ef;
+}
+
+.correction-history-item:first-of-type {
+  padding-top: 0;
+}
+
+.correction-history-item:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.correction-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+.correction-history-change {
+  color: #48564d;
+  font-size: 23rpx;
+  font-weight: 600;
+}
+
+.correction-history-time {
+  flex: 0 0 auto;
+  color: #9aa39d;
+  font-size: 19rpx;
+}
+
+.correction-history-reason {
+  display: block;
+  margin-top: 7rpx;
+  color: #8a948d;
+  font-size: 21rpx;
+  line-height: 1.5;
+}
+
+.detail-footer {
+  flex: 0 0 auto;
+  padding-top: 16rpx;
+  border-top: 1rpx solid #e5ebe6;
+}
+
+.detail-footer-tip {
+  display: block;
+  margin-bottom: 12rpx;
+  color: #929c95;
+  font-size: 20rpx;
+  text-align: center;
+}
+
+.correct-status-btn {
+  width: 100%;
+  height: 76rpx;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1rpx solid #e2c7b8;
+  border-radius: 16rpx;
+  background: #fff7f1;
+  color: #a95230;
+  font-size: 25rpx;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.correct-status-btn::after,
+.correction-cancel::after,
+.correction-submit::after {
+  border: 0;
+}
+
+/* 状态纠正 */
+.correction-mask {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(20, 27, 22, 0.56);
+  animation: correction-fade 0.18s ease-out;
+}
+
+.correction-sheet {
+  width: 100%;
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 30rpx 30rpx 0 0;
+  background: #f7f9f7;
+  animation: correction-up 0.22s ease-out;
+}
+
+.correction-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 26rpx 28rpx 18rpx;
+  border-bottom: 1rpx solid #e7ece8;
+}
+
+.correction-title {
+  display: block;
+  color: #26342b;
+  font-size: 32rpx;
+  font-weight: 700;
+}
+
+.correction-subtitle {
+  display: block;
+  margin-top: 5rpx;
+  color: #929c95;
+  font-size: 21rpx;
+}
+
+.correction-scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 20rpx 28rpx;
+  box-sizing: border-box;
+}
+
+.correction-notice {
+  padding: 20rpx 22rpx;
+  border: 1rpx solid #efd8c8;
+  border-radius: 16rpx;
+  background: #fff7f0;
+}
+
+.correction-notice-title {
+  display: block;
+  color: #a44f2b;
+  font-size: 24rpx;
+  font-weight: 700;
+}
+
+.correction-notice-text {
+  display: block;
+  margin-top: 7rpx;
+  color: #8c6a58;
+  font-size: 21rpx;
+  line-height: 1.55;
+}
+
+.current-status-row {
+  margin-top: 20rpx;
+  padding: 18rpx 20rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1rpx solid #e4e9e5;
+  border-radius: 15rpx;
+  background: #fff;
+}
+
+.correction-label {
+  color: #6f7a72;
+  font-size: 23rpx;
+  font-weight: 600;
+}
+
+.current-status-value {
+  color: #314037;
+  font-size: 25rpx;
+  font-weight: 700;
+}
+
+.correction-target-label {
+  display: block;
+  margin: 24rpx 0 12rpx;
+}
+
+.correction-status-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12rpx;
+}
+
+.correction-status-item {
+  padding: 18rpx;
+  border: 1rpx solid #dfe6e1;
+  border-radius: 16rpx;
+  background: #fff;
+}
+
+.correction-status-item.selected {
+  border-color: #b65b34;
+  background: #fff5ef;
+  box-shadow: 0 0 0 2rpx rgba(182, 91, 52, 0.08);
+}
+
+.correction-status-item.current {
+  background: #f3f6f4;
+}
+
+.correction-status-item.current.selected {
+  border-color: #c8d1ca;
+  background: #f3f6f4;
+  box-shadow: none;
+}
+
+.correction-status-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.correction-status-name {
+  color: #35433a;
+  font-size: 24rpx;
+  font-weight: 700;
+}
+
+.correction-current-tag {
+  padding: 3rpx 9rpx;
+  border-radius: 999rpx;
+  background: #e6ebe7;
+  color: #7d8880;
+  font-size: 18rpx;
+}
+
+.correction-status-hint {
+  display: block;
+  margin-top: 7rpx;
+  color: #929c95;
+  font-size: 20rpx;
+}
+
+.correction-reason {
+  margin: 22rpx 0 4rpx;
+}
+
+.correction-reason-head {
+  margin-bottom: 10rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.correction-count {
+  color: #a2aaa4;
+  font-size: 19rpx;
+}
+
+.correction-textarea {
+  width: 100%;
+  height: 150rpx;
+  padding: 18rpx;
+  box-sizing: border-box;
+  border: 1rpx solid #dfe6e1;
+  border-radius: 16rpx;
+  background: #fff;
+  color: #344139;
+  font-size: 23rpx;
+  line-height: 1.55;
+}
+
+.correction-actions {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 14rpx;
+  padding: 18rpx 28rpx calc(18rpx + env(safe-area-inset-bottom));
+  border-top: 1rpx solid #e4e9e5;
+  background: #f7f9f7;
+}
+
+.correction-cancel,
+.correction-submit {
+  flex: 1;
+  height: 82rpx;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999rpx;
+  font-size: 26rpx;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.correction-cancel {
+  border: 1rpx solid #d7e0d9;
+  background: #fff;
+  color: #617067;
+}
+
+.correction-submit {
+  border: 0;
+  background: linear-gradient(135deg, #c66b43, #a84b2a);
+  color: #fff;
+}
+
+.correction-submit.disabled {
+  background: #e1e6e2;
+  color: #97a099;
+}
+
+@keyframes correction-fade {
+  from { background: rgba(20, 27, 22, 0); }
+  to { background: rgba(20, 27, 22, 0.56); }
+}
+
+@keyframes correction-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
 }

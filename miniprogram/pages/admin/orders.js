@@ -13,10 +13,27 @@ function firstImage(image) {
   return typeof image === 'string' ? image : ''
 }
 
+function formatCorrectionTime(value) {
+  if (!value) return '时间未知'
+  const rawValue = value && value.$date ? value.$date : value
+  const date = new Date(rawValue)
+  if (Number.isNaN(date.getTime())) return '时间未知'
+  return date.toLocaleString('zh-CN', { hour12: false })
+}
+
 function formatOrder(order) {
   const meta = STATUS_META[order.status] || { text: '未知状态', className: '' }
   const items = Array.isArray(order.items) ? order.items : []
   const address = order.address || {}
+  const correctionHistory = Array.isArray(order.statusCorrectionHistory)
+    ? order.statusCorrectionHistory.slice(-3).reverse().map((item, index) => ({
+        lineKey: `${item.time || ''}-${index}`,
+        fromText: (STATUS_META[item.from] || {}).text || item.from || '未知状态',
+        toText: (STATUS_META[item.to] || {}).text || item.to || '未知状态',
+        reason: item.reason || '',
+        timeText: formatCorrectionTime(item.time)
+      }))
+    : []
   const addressText = address.fullAddress || [
     address.province,
     address.city,
@@ -45,6 +62,7 @@ function formatOrder(order) {
     addressText: addressText || '未填写收货地址',
     receiverText: [address.name, address.phone].filter(Boolean).join('  '),
     createTimeText: order.createTime || '时间未知',
+    statusCorrectionHistory: correctionHistory,
     canMarkPaid: order.status === 'pending',
     canShip: order.status === 'paid',
     canComplete: order.status === 'shipped'
@@ -80,7 +98,19 @@ Page({
     loading: false,
     showOrderDetail: false,
     detailOrder: null,
-    detailItems: []
+    detailItems: [],
+    showStatusCorrection: false,
+    correctionTargetStatus: '',
+    correctionReason: '',
+    correctionReady: false,
+    submittingCorrection: false,
+    correctionStatuses: [
+      { key: 'pending', label: '未支付', hint: '回到待付款状态' },
+      { key: 'paid', label: '已支付', hint: '等待发货' },
+      { key: 'shipped', label: '已发货', hint: '运输中' },
+      { key: 'completed', label: '已完成', hint: '订单履约结束' },
+      { key: 'cancelled', label: '已取消', hint: '订单终止' }
+    ]
   },
 
   onLoad() {
@@ -381,7 +411,10 @@ Page({
   },
 
   closeOrderDetail() {
-    this.setData({ showOrderDetail: false })
+    this.setData({
+      showOrderDetail: false,
+      showStatusCorrection: false
+    })
   },
 
   noop() {},
@@ -452,6 +485,103 @@ Page({
       wx.hideLoading()
       console.error('管理订单失败:', err)
       wx.showToast({ title: '操作失败，请重试', icon: 'none' })
+    }
+  },
+
+  openStatusCorrection() {
+    if (!this.data.detailOrder) return
+    this.setData({
+      showStatusCorrection: true,
+      correctionTargetStatus: '',
+      correctionReason: '',
+      correctionReady: false,
+      submittingCorrection: false
+    })
+  },
+
+  closeStatusCorrection() {
+    if (this.data.submittingCorrection) return
+    this.setData({ showStatusCorrection: false })
+  },
+
+  selectCorrectionStatus(e) {
+    const status = e.currentTarget.dataset.status
+    const order = this.data.detailOrder
+    if (!status || !order) return
+    this.setData({
+      correctionTargetStatus: status,
+      correctionReady: status !== order.status
+    })
+  },
+
+  onCorrectionReasonInput(e) {
+    this.setData({ correctionReason: e.detail.value })
+  },
+
+  confirmStatusCorrection() {
+    const order = this.data.detailOrder
+    const targetStatus = this.data.correctionTargetStatus
+    if (!order || !targetStatus || !this.data.correctionReady) {
+      wx.showToast({ title: '请选择新的目标状态', icon: 'none' })
+      return
+    }
+
+    const target = this.data.correctionStatuses.find(item => item.key === targetStatus)
+    wx.showModal({
+      title: '确认纠正状态',
+      content: `将订单从“${order.statusText}”改为“${target ? target.label : targetStatus}”。此操作仅用于修正误操作，并会记录操作人。`,
+      confirmText: '确认纠正',
+      confirmColor: '#b4512d',
+      success: res => {
+        if (res.confirm) {
+          this.submitStatusCorrection(order._id, targetStatus, this.data.correctionReason)
+        }
+      }
+    })
+  },
+
+  async submitStatusCorrection(orderId, targetStatus, reason) {
+    if (this.data.submittingCorrection) return
+    this.setData({ submittingCorrection: true })
+    wx.showLoading({ title: '纠正中', mask: true })
+
+    try {
+      const res = await wx.cloud.callFunction({
+        name: 'adminOrder',
+        data: {
+          action: 'correctStatus',
+          orderId,
+          targetStatus,
+          reason
+        }
+      })
+      const result = res.result || {}
+      wx.hideLoading()
+
+      if (!result.success) {
+        this.setData({ submittingCorrection: false })
+        wx.showToast({ title: result.msg || '状态纠正失败', icon: 'none' })
+        return
+      }
+
+      this.setData({
+        showStatusCorrection: false,
+        showOrderDetail: false,
+        submittingCorrection: false
+      })
+      wx.showToast({ title: '状态已纠正', icon: 'success' })
+
+      try {
+        await notifier.refresh({ force: true, notify: false })
+        await this.loadAdminSession(this.data.activeStatus, this.data.page)
+      } catch (refreshErr) {
+        console.error('纠正后刷新订单失败:', refreshErr)
+      }
+    } catch (err) {
+      wx.hideLoading()
+      this.setData({ submittingCorrection: false })
+      console.error('纠正订单状态失败:', err)
+      wx.showToast({ title: '纠正失败，请重试', icon: 'none' })
     }
   },
 

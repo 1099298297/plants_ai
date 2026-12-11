@@ -18,6 +18,11 @@ function getCategoryName(category) {
   return PRODUCT_CATEGORY_NAMES[key.toLowerCase()] || key;
 }
 
+function formatPrice(price) {
+  const amount = Number(price);
+  return Number.isFinite(amount) ? amount.toFixed(2) : '0.00';
+}
+
 Page({
   data: {
     product: null,
@@ -28,7 +33,12 @@ Page({
     actionType: "",
     isLoading: false,
     qty: 1,          // 新增
-    maxStock: 999    // 新增
+    maxStock: 999,   // 新增
+    currentImageIndex: 0,
+    swiperHeight: 0,
+    specsReady: true,
+    summaryDocked: false,
+    summarySpacerHeight: 0
   },
 
   // 每次显示页面都刷新（包括返回）
@@ -58,11 +68,17 @@ Page({
       }
 
       const product = result.data
+      this.imageHeights = {}
+      this.layoutMeasured = false
+      this.summaryCardHeight = 0
+      this.actionBarHeight = 0
 
       // 格式化页面数据
       const formatProduct = {
         ...product,
         images: Array.isArray(product.image) ? product.image : (product.image ? [product.image] : []),
+        priceText: formatPrice(product.price),
+        categoryName: getCategoryName(product.category),
         stock: product.stock || 0,
         details: [
           { label: '商品编号', value: 'SP' + product.id },
@@ -71,10 +87,16 @@ Page({
         specs: product.specs || {}
       }
 
+      const specKeys = Object.keys(formatProduct.specs)
       this.setData({
         product: formatProduct,
-        specKeys: Object.keys(formatProduct.specs),
+        specKeys,
         selectedSpecs: {},
+        specsReady: specKeys.length === 0,
+        currentImageIndex: 0,
+        swiperHeight: 0,
+        summaryDocked: false,
+        summarySpacerHeight: 0,
         isLoading: false
       })
     }).catch(err => {
@@ -86,23 +108,121 @@ Page({
 
   noop(){},
 
+  retryLoad() {
+    const pages = getCurrentPages()
+    const currentPage = pages[pages.length - 1]
+    const productId = currentPage.options.id
+    if (productId) this.loadProductDetail(productId)
+  },
+
+  goBack() {
+    wx.navigateBack({
+      fail: () => wx.switchTab({ url: '/pages/mall/mall' })
+    })
+  },
+
+  onProductImageLoad(e) {
+    const { width, height } = e.detail
+    const index = Number(e.currentTarget.dataset.index)
+    if (!width || !height) return
+
+    const windowInfo = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()
+    const fullHeight = Math.round(windowInfo.windowWidth * height / width)
+
+    this.imageHeights = this.imageHeights || {}
+    this.imageHeights[index] = fullHeight
+
+    if (index === this.data.currentImageIndex) {
+      this.setData({ swiperHeight: fullHeight }, () => {
+        if (!this.layoutMeasured) {
+          this.measureSummaryLayout()
+        } else {
+          this.updateSummaryDock()
+        }
+      })
+    }
+  },
+
+  onSwiperChange(e) {
+    const currentImageIndex = e.detail.current
+    const fullHeight = this.imageHeights && this.imageHeights[currentImageIndex]
+    this.setData({
+      currentImageIndex,
+      swiperHeight: fullHeight || 0
+    }, () => this.updateSummaryDock())
+  },
+
+  onPageScroll(e) {
+    this.pageScrollTop = e.scrollTop || 0
+    this.updateSummaryDock()
+  },
+
+  measureSummaryLayout() {
+    const windowInfo = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()
+    const query = this.createSelectorQuery()
+    query.select('.summary-card').boundingClientRect()
+    query.select('.action-bar').boundingClientRect()
+    query.selectViewport().scrollOffset()
+    query.exec(result => {
+      const cardRect = result && result[0]
+      const actionBarRect = result && result[1]
+      if (!cardRect || !actionBarRect) return
+
+      const gapPx = windowInfo.windowWidth * 12 / 750
+      this.summaryCardHeight = cardRect.height
+      this.actionBarHeight = actionBarRect.height
+      this.summaryFloatingTop = windowInfo.windowHeight - actionBarRect.height - gapPx - cardRect.height
+      this.summaryDockPadding = windowInfo.windowWidth * 24 / 750
+      this.pageScrollTop = result[2] ? result[2].scrollTop : (this.pageScrollTop || 0)
+      this.layoutMeasured = true
+
+      this.setData({
+        summarySpacerHeight: Math.round(cardRect.height + this.summaryDockPadding)
+      }, () => this.updateSummaryDock())
+    })
+  },
+
+  updateSummaryDock() {
+    if (!this.layoutMeasured || !this.data.swiperHeight) return
+
+    const dockThreshold = this.data.swiperHeight + this.summaryDockPadding - this.summaryFloatingTop
+    const summaryDocked = (this.pageScrollTop || 0) >= Math.max(0, dockThreshold)
+    if (summaryDocked !== this.data.summaryDocked) {
+      this.setData({ summaryDocked })
+    }
+  },
+
   showSpecModal() {
     const product = this.data.product;
     if (this.data.isLoading || !product) return;
-    this.setData({ showModal: true, actionType: "cart", selectedSpecs: {} ,qty: 1, maxStock: product.stock || 999});
+    this.setData({
+      showModal: true,
+      actionType: "cart",
+      selectedSpecs: {},
+      specsReady: this.data.specKeys.length === 0,
+      qty: 1,
+      maxStock: product.stock || 999
+    });
   },
 
   showBuyModal() {
     const product = this.data.product;
     if (this.data.isLoading || !product) return;
-    this.setData({ showModal: true, actionType: "buy", selectedSpecs: {} ,qty: 1, maxStock: product.stock || 999});
+    this.setData({
+      showModal: true,
+      actionType: "buy",
+      selectedSpecs: {},
+      specsReady: this.data.specKeys.length === 0,
+      qty: 1,
+      maxStock: product.stock || 999
+    });
   },
 
   // ========== 真正互斥选择 ==========
   selectSpecItem(e) {
     const key = e.currentTarget.dataset.key;
     const val = e.currentTarget.dataset.val;
-    let selected = this.data.selectedSpecs;
+    const selected = { ...this.data.selectedSpecs };
 
     if (selected[key] === val) {
       selected[key] = null;
@@ -110,7 +230,10 @@ Page({
       selected[key] = val;
     }
 
-    this.setData({ selectedSpecs: selected });
+    this.setData({
+      selectedSpecs: selected,
+      specsReady: this.data.specKeys.every(specKey => Boolean(selected[specKey]))
+    });
   },
 
   confirmSpec() {
@@ -209,6 +332,7 @@ Page({
   toggleFavorite() {
     if (this.data.isLoading || !this.data.product) return;
     const productId = String(this.data.product.id);
+    const nextFavorite = !this.data.isFavorite;
     let favorites = wx.getStorageSync('favorites') || [];
     if (this.data.isFavorite) {
       favorites = favorites.filter(id => String(id) !== productId);
@@ -216,8 +340,8 @@ Page({
       favorites.push(productId);
     }
     wx.setStorageSync('favorites', favorites);
-    this.setData({ isFavorite: !this.data.isFavorite });
-    wx.showToast({ title: this.data.isFavorite ? '已收藏' : '已取消收藏', icon: 'success' });
+    this.setData({ isFavorite: nextFavorite });
+    wx.showToast({ title: nextFavorite ? '已收藏' : '已取消收藏', icon: 'success' });
   },
 
   addToCart() { this.showSpecModal(); },

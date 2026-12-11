@@ -1,86 +1,182 @@
 <view class="container">
-  <swiper class="product-swiper" indicator-dots="true" autoplay="true" interval="3000" duration="500">
-    <swiper-item wx:for="{{product.images}}" wx:key="*this">
-      <image src="{{item}}" mode="aspectFill" class="slide-image"></image>
-    </swiper-item>
-  </swiper>
-
-  <view class="product-info">
-    <view class="product-name">{{product.name}}</view>
-    <view class="product-price">¥{{product.price}}</view>
-    <view class="product-description">{{product.description}}</view>
-  </view>
-
-  <view class="product-details">
-    <view class="section-title">商品详情</view>
-    <view class="detail-item" wx:for="{{product.details}}" wx:key="label">
-      <text class="label">{{item.label}}</text>
-      <text class="value">{{item.value}}</text>
+  <view class="loading-state" wx:if="{{isLoading && !product}}">
+    <view class="skeleton skeleton-gallery"></view>
+    <view class="skeleton-card">
+      <view class="skeleton skeleton-price"></view>
+      <view class="skeleton skeleton-title"></view>
+      <view class="skeleton skeleton-text"></view>
+    </view>
+    <view class="skeleton-card skeleton-card-small">
+      <view class="skeleton skeleton-title"></view>
+      <view class="skeleton skeleton-text"></view>
+      <view class="skeleton skeleton-text short"></view>
     </view>
   </view>
 
-  <view class="action-bar">
-    <view
-      class="favorite-action {{isFavorite ? 'active' : ''}} {{!product || isLoading ? 'disabled' : ''}}"
-      bindtap="toggleFavorite"
-    >
-      <view class="favorite-icon-wrap">
-        <image src="{{isFavorite ? '/images/icons/heart-filled.png' : '/images/icons/heart.png'}}" mode="aspectFit"></image>
+  <block wx:elif="{{product}}">
+    <view class="gallery-shell" wx:if="{{product.images.length}}">
+      <swiper
+        class="product-swiper"
+        style="{{swiperHeight ? 'height: ' + swiperHeight + 'px;' : ''}}"
+        circular="{{product.images.length > 1}}"
+        autoplay="{{product.images.length > 1}}"
+        interval="4000"
+        duration="450"
+        bindchange="onSwiperChange"
+      >
+        <swiper-item wx:for="{{product.images}}" wx:key="*this">
+          <image
+            src="{{item}}"
+            mode="aspectFit"
+            class="slide-image"
+            data-index="{{index}}"
+            bindload="onProductImageLoad"
+          ></image>
+        </swiper-item>
+      </swiper>
+
+      <view class="gallery-pagination" wx:if="{{product.images.length > 1}}">
+        <text class="pagination-current">{{currentImageIndex + 1}}</text>
+        <text class="pagination-total">/ {{product.images.length}}</text>
       </view>
-      <text>{{isFavorite ? '已收藏' : '收藏'}}</text>
     </view>
 
-    <view class="main-actions">
-      <button
-        class="main-action cart-button {{!product || isLoading ? 'disabled' : ''}}"
-        bindtap="showSpecModal"
-        disabled="{{!product || isLoading}}"
-      >加入购物车</button>
-      <button
-        class="main-action buy-now {{!product || isLoading ? 'disabled' : ''}}"
-        bindtap="showBuyModal"
-        disabled="{{!product || isLoading}}"
-      >{{isLoading ? '加载中...' : '立即购买'}}</button>
+    <view class="gallery-empty" wx:else>
+      <image src="/images/empty.png" mode="aspectFit"></image>
+      <text>暂无商品图片</text>
+    </view>
+
+    <view
+      class="summary-slot {{summaryDocked ? 'docked' : 'floating'}}"
+      style="{{!summaryDocked && summarySpacerHeight ? 'height: ' + summarySpacerHeight + 'px;' : ''}}"
+    >
+      <view class="summary-card {{summaryDocked ? 'docked' : 'floating'}}">
+        <view class="price-row">
+          <view class="price-main">
+            <text class="price-currency">¥</text>
+            <text class="price-amount">{{product.priceText}}</text>
+          </view>
+          <text class="category-chip">{{product.categoryName}}</text>
+        </view>
+
+        <view class="product-name">{{product.name || '未命名商品'}}</view>
+        <view class="product-description">{{product.description || '暂无商品描述'}}</view>
+      </view>
+    </view>
+
+    <view class="details-card">
+      <view class="card-heading">
+        <view>
+          <view class="heading-kicker">PRODUCT INFO</view>
+          <view class="heading-title">商品详情</view>
+        </view>
+        <view class="heading-mark"></view>
+      </view>
+
+      <view class="detail-list">
+        <view class="detail-item" wx:for="{{product.details}}" wx:key="label">
+          <text class="label">{{item.label}}</text>
+          <text class="value">{{item.value}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="content-end">植物优选 · 用心挑选</view>
+  </block>
+
+  <view class="empty-state" wx:else>
+    <view class="empty-icon-wrap">
+      <image src="/images/empty.png" mode="aspectFit"></image>
+    </view>
+    <text class="empty-title">商品暂时无法显示</text>
+    <text class="empty-desc">可能是网络波动，也可能是商品已下架</text>
+    <view class="empty-actions">
+      <button class="outline-btn" bindtap="goBack">返回商城</button>
+      <button class="solid-btn" bindtap="retryLoad">重新加载</button>
     </view>
   </view>
 </view>
 
-<view class="spec-modal" wx:if="{{showModal}}" bindtap="closeModal">
+<view class="action-bar" wx:if="{{product}}">
+  <view
+    class="favorite-action {{isFavorite ? 'active' : ''}} {{isLoading ? 'disabled' : ''}}"
+    bindtap="toggleFavorite"
+  >
+    <view class="favorite-icon-wrap">
+      <image src="{{isFavorite ? '/images/icons/heart-filled.png' : '/images/icons/heart.png'}}" mode="aspectFit"></image>
+    </view>
+    <text>{{isFavorite ? '已收藏' : '收藏'}}</text>
+  </view>
+
+  <view class="main-actions">
+    <button
+      class="main-action cart-button {{isLoading ? 'disabled' : ''}}"
+      bindtap="showSpecModal"
+      disabled="{{isLoading}}"
+    >加入购物车</button>
+    <button
+      class="main-action buy-now {{isLoading ? 'disabled' : ''}}"
+      bindtap="showBuyModal"
+      disabled="{{isLoading}}"
+    >立即购买</button>
+  </view>
+</view>
+
+<view class="spec-modal" wx:if="{{showModal && product}}" bindtap="closeModal">
   <view class="spec-popup" catchtap="noop">
+    <view class="spec-drag-bar"></view>
     <view class="spec-header">
-      <text>选择规格</text>
-      <text bindtap="closeModal">×</text>
-    </view>
-
-    <!-- 规格选择区域（你原来的，不动） -->
-    <view class="spec-group" wx:for="{{specKeys}}" wx:key="*this">
-      <view class="spec-title">{{item}}</view>
-      <view class="spec-items">
-        <text 
-          wx:for="{{product.specs[item]}}" 
-          wx:for-item="val"
-          wx:key="*this"
-          class="spec-item {{selectedSpecs[item] === val ? 'active' : ''}}"
-          data-key="{{item}}"
-          data-val="{{val}}"
-          bindtap="selectSpecItem"
-        >{{val}}</text>
+      <view class="spec-product">
+        <image wx:if="{{product.images.length}}" src="{{product.images[0]}}" mode="aspectFill"></image>
+        <view class="spec-product-image placeholder" wx:else>暂无图片</view>
+        <view class="spec-product-info">
+          <view class="spec-product-name">{{product.name || '未命名商品'}}</view>
+          <view class="spec-product-price">
+            <text>¥</text>{{product.priceText}}
+          </view>
+        </view>
       </view>
+      <view class="spec-close" bindtap="closeModal">×</view>
     </view>
 
-    <!-- ====================== -->
-    <!-- ✅ 新增：数量选择器 + 库存显示 -->
-    <!-- ====================== -->
-    <view class="quantity-section">
-      <text class="q-label">购买数量</text>
-      <view class="q-control">
-        <text class="q-btn" bindtap="cutQty">-</text>
-        <text class="q-num">{{qty}}</text>
-        <text class="q-btn" bindtap="addQty">+</text>
+    <scroll-view class="spec-scroll" scroll-y>
+      <view class="spec-group" wx:for="{{specKeys}}" wx:key="*this">
+        <view class="spec-title">
+          <text>{{item}}</text>
+          <text class="spec-required">请选择</text>
+        </view>
+        <view class="spec-items">
+          <text
+            wx:for="{{product.specs[item]}}"
+            wx:for-item="val"
+            wx:key="*this"
+            class="spec-item {{selectedSpecs[item] === val ? 'active' : ''}}"
+            data-key="{{item}}"
+            data-val="{{val}}"
+            bindtap="selectSpecItem"
+          >{{val}}</text>
+        </view>
       </view>
-      <text class="stock-tip" wx:if="{{product.stock > 0}}">库存：{{product.stock}}件</text>
-    </view>
 
-    <button class="confirm" bindtap="confirmSpec">确认</button>
+      <view class="quantity-section">
+        <view class="quantity-info">
+          <text class="q-label">购买数量</text>
+          <text class="stock-tip" wx:if="{{product.stock > 0}}">库存 {{product.stock}} 件</text>
+        </view>
+        <view class="q-control">
+          <view class="q-btn {{qty <= 1 ? 'disabled' : ''}}" bindtap="cutQty">−</view>
+          <text class="q-num">{{qty}}</text>
+          <view class="q-btn {{qty >= maxStock ? 'disabled' : ''}}" bindtap="addQty">+</view>
+        </view>
+      </view>
+    </scroll-view>
+
+    <view class="spec-footer">
+      <button
+        class="confirm {{!specsReady ? 'disabled' : ''}}"
+        disabled="{{!specsReady}}"
+        bindtap="confirmSpec"
+      >{{actionType === 'cart' ? '确认加入购物车' : '确认购买'}}</button>
+    </view>
   </view>
 </view>

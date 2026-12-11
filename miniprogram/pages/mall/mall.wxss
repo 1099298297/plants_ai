@@ -201,10 +201,15 @@
   box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.1);
 }
 
-.product-item image {
+.product-item .product-image {
   width: 100%;
   border-radius: 10rpx;
   height: 345rpx;
+  transition: height 0.2s ease;
+}
+
+.product-item .product-image.tall {
+  height: 520rpx;
 }
 
 .product-info {
